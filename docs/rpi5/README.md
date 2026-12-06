@@ -1,7 +1,8 @@
 # Raspberry Pi 5: 60 fps
 
-Goal: VPX standalone at a steady 60 fps on a Raspberry Pi 5 (V3D 7.1) for typical tables, measured on
-The Addams Family (Bally 1992) v2.3.2 and Attack from Mars g5k 1.22 in a 1080×1920 portrait cabinet window.
+Goal: VPX standalone at a steady 60 fps on a Raspberry Pi 5 (V3D 7.1) for typical tables, **rendered at native
+1080p (1080×1920 portrait, AAFactor 1.0) or more**. Measured on The Addams Family (Bally 1992) v2.3.2 and
+Attack from Mars g5k 1.22.
 
 Branch: `rpi5-60fps`, based on upstream `master`. The `upstream` remote is vpinball/vpinball.
 
@@ -22,7 +23,12 @@ anisotropic filtering off, ball-only PF reflection, MaxTexDimension 1024, no vsy
 | 2026-12-06 | Batocera 44 | master c32fd976, GL renderer (GLES) | **25.3** | 39.5 ms |
 | 2026-12-06 | Batocera 44 | master c32fd976, BGFX → Vulkan (v3dv) | 22.5 | 44.5 ms |
 | 2026-12-06 | Batocera 44 + native rotation | master c32fd976, GL renderer (GLES) | 28.5 | 35.0 ms |
-| 2026-12-06 | Batocera 44 + native rotation | master c32fd976, BGFX → Vulkan, SDL Wayland | **24.0** | 41.7 ms |
+| 2026-12-06 | Batocera 44 + native rotation | master c32fd976, BGFX → Vulkan, SDL Wayland | 24.0 | 41.7 ms |
+| 2026-12-06 | same, **AAFactor 1.0 (1080×1920 rendered): the baseline for the goal** | master c32fd976, BGFX → Vulkan | **9.0** | 111 ms |
+
+At 1080p the frame is about 18 ms that doesn't depend on resolution plus 45 ms per million rendered pixels (from the 0.5 and 1.0
+runs). Of the 111 ms, ~93 ms is per-pixel work. The binner (geometry) is only ~10% busy and the render queue 94%:
+the fragment stage is the bottleneck. Reaching 16.7 ms needs pixel cost down ~6× and the fixed part roughly halved.
 
 - BGFX can't use OpenGL on the Pi: V3D offers GL 3.1, and master removed BGFX's GLES backend, so BGFX
   falls back to Vulkan.
