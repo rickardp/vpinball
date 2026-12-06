@@ -5,6 +5,10 @@ The Addams Family (Bally 1992) v2.3.2 and Attack from Mars g5k 1.22 in a 1080×1
 
 Branch: `rpi5-60fps`, based on upstream `master`. The `upstream` remote is vpinball/vpinball.
 
+**Renderer: BGFX on Vulkan (v3dv)** (decided 2026-12-06). It starts slower than the GL renderer, but it is
+upstream's path, SPD13's mobile work targets it, and only Vulkan exposes V3D's packed f16 maths. The GL renderer
+is kept as a reference number only.
+
 ## Baseline
 
 TAF in attract mode, 1080×1920 portrait window, AAFactor 0.5 (540×960 rendered), SSR/AO/FXAA/sharpen/
@@ -17,11 +21,17 @@ anisotropic filtering off, ball-only PF reflection, MaxTexDimension 1024, no vsy
 | 2026-12-06 | Batocera 44, Mesa 26.2.5, labwc | 10.8.1-5436 GL release | 22.9 | 43.6 ms |
 | 2026-12-06 | Batocera 44 | master c32fd976, GL renderer (GLES) | **25.3** | 39.5 ms |
 | 2026-12-06 | Batocera 44 | master c32fd976, BGFX → Vulkan (v3dv) | 22.5 | 44.5 ms |
+| 2026-12-06 | Batocera 44 + native rotation | master c32fd976, GL renderer (GLES) | 28.5 | 35.0 ms |
+| 2026-12-06 | Batocera 44 + native rotation | master c32fd976, BGFX → Vulkan, SDL Wayland | **24.0** | 41.7 ms |
 
 - BGFX can't use OpenGL on the Pi: V3D offers GL 3.1, and master removed BGFX's GLES backend, so BGFX
   falls back to Vulkan.
-- On Batocera 44, VPX runs under Xwayland. The compositor (labwc/Xwayland) takes ~9% of the GPU for the 90° output
-  rotation and composite. Candidate fix: render rotated in VPX and run unrotated fullscreen so the compositor can scan out directly.
+- **Native rotation** (arcade repo, Batocera launcher module): while a table runs, the output is switched to its unrotated
+  1920×1080 mode, VPX runs as a native Wayland client (`SDL_VIDEO_DRIVER=wayland`) in a window covering the output,
+  and VPX's window view mode turns the table itself (a landscape viewport gets +270°). The compositor then scans
+  VPX's buffer out directly: labwc's GPU share went from ~9–14% to 0. Gain: Vulkan +7%, GL +13%.
+- On Vulkan the GPU is only ~88% busy after the change, so something other than the GPU now limits it. Next suspect:
+  per-frame fence/present waits in BGFX's Vulkan backend.
 - Mesa 26.2.5 did not fix the spills: 10.8.1's prog 9 now compiles with 14 spills/48 fills (25.1.9: 7/16).
 - 10.8.1 at AAFactor 1.0 (1080×1920): 11.3 fps on Batocera 42. On TAF the frame time is roughly
   24 ms fixed plus 31 ms per million rendered pixels.
