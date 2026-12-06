@@ -5,16 +5,26 @@ The Addams Family (Bally 1992) v2.3.2 and Attack from Mars g5k 1.22 in a 1080×1
 
 Branch: `rpi5-60fps`, based on upstream `master`. The `upstream` remote is vpinball/vpinball.
 
-## Baseline (2026-12-06)
+## Baseline
 
-| Build | Table | Internal res | FPS | Notes |
+TAF in attract mode, 1080×1920 portrait window, AAFactor 0.5 (540×960 rendered), SSR/AO/FXAA/sharpen/
+anisotropic filtering off, ball-only PF reflection, MaxTexDimension 1024, no vsync. Settled value from 3 overlay samples
+(`bin/vpx-bench` in the arcade repo).
+
+| Date | Platform | Build | FPS | Frame |
 |---|---|---|---|---|
-| 10.8.1-5436 GL, rpi release | TAF | 540×960 (AAFactor 0.5) | 25.5 (39.2 ms) | Batocera 42, Mesa 25.1.9 |
-| 10.8.1-5436 GL, rpi release | TAF | 1080×1920 (AAFactor 1.0) | 11.3 | |
-| 10.8.1-5436 GL, rpi release | AFM | 540×960 | 34.3 | |
+| 2026-12-06 | Batocera 42, Mesa 25.1.9, sway | 10.8.1-5436 GL release | 25.5 | 39.2 ms |
+| 2026-12-06 | Batocera 44, Mesa 26.2.5, labwc | 10.8.1-5436 GL release | 22.9 | 43.6 ms |
+| 2026-12-06 | Batocera 44 | master c32fd976, GL renderer (GLES) | **25.3** | 39.5 ms |
+| 2026-12-06 | Batocera 44 | master c32fd976, BGFX → Vulkan (v3dv) | 22.5 | 44.5 ms |
 
-On TAF the frame time is roughly 24 ms fixed plus 31 ms per million rendered pixels. The fixed part is
-the problem at low resolutions.
+- BGFX can't use OpenGL on the Pi: V3D offers GL 3.1, and master removed BGFX's GLES backend, so BGFX
+  falls back to Vulkan.
+- On Batocera 44, VPX runs under Xwayland. The compositor (labwc/Xwayland) takes ~9% of the GPU for the 90° output
+  rotation and composite. Candidate fix: render rotated in VPX and run unrotated fullscreen so the compositor can scan out directly.
+- Mesa 26.2.5 did not fix the spills: 10.8.1's prog 9 now compiles with 14 spills/48 fills (25.1.9: 7/16).
+- 10.8.1 at AAFactor 1.0 (1080×1920): 11.3 fps on Batocera 42. On TAF the frame time is roughly
+  24 ms fixed plus 31 ms per million rendered pixels.
 
 ## Where the time goes
 
